@@ -21,7 +21,7 @@ use libc::timespec;
 use std::os::raw::c_char;
 use std::ptr::null;
 use std::{
-    ffi::{c_uint, c_void, CStr, CString},
+    ffi::{CStr, CString, c_uint, c_void},
     time::{Duration, Instant},
 };
 use system_properties_bindgen::prop_info as PropInfo;
@@ -228,7 +228,9 @@ pub fn read(name: &str) -> Result<Option<String>> {
     PropertyWatcher::new(name)?.read_string()
 }
 
-fn parse_bool(value: &str) -> Option<bool> {
+/// Parse a system property string into a Boolean value.  Returns `None` if the
+/// string contains an invalid Boolean value.
+pub fn parse_bool(value: &str) -> Option<bool> {
     match value {
         "1" | "y" | "yes" | "on" | "true" => Some(true),
         "0" | "n" | "no" | "off" | "false" => Some(false),
@@ -325,11 +327,7 @@ where
             &mut f as *mut F as *mut c_void,
         )
     };
-    if retval < 0 {
-        Err(PropertyWatcherError::Uninitialized)
-    } else {
-        Ok(())
-    }
+    if retval < 0 { Err(PropertyWatcherError::Uninitialized) } else { Ok(()) }
 }
 
 #[cfg(test)]
@@ -360,10 +358,12 @@ mod test {
     #[test]
     fn foreach_test() {
         let mut properties = Vec::new();
-        assert!(foreach(|name, value| {
-            properties.push((name.to_owned(), value.to_owned()));
-        })
-        .is_ok());
+        assert!(
+            foreach(|name, value| {
+                properties.push((name.to_owned(), value.to_owned()));
+            })
+            .is_ok()
+        );
         // Assuming the test runs on Android, any process can at least see some system properties.
         assert!(!properties.is_empty());
     }
